@@ -430,6 +430,53 @@ for i, pair in enumerate(resulting_pairs):
     fig.tight_layout()
 ```
 
+### Looking one step further
+
+What if even the combined degree, triangle and clique check passes?
+As [suggested in issue #154](https://github.com/networkx/nx-guides/issues/154),
+we can look at the degrees of a node's neighbors.
+
+Let's build two trees with the same degree sequence. Start with three
+branches at node 0 and extend one of them by one edge. Where should we
+put the last leaf? We can extend the same branch again or extend a
+different branch.
+
+```{code-cell}
+edges = [(0, 1), (0, 2), (0, 3), (1, 4)]
+G = nx.Graph(edges + [(4, 5)])
+H = nx.Graph(edges + [(2, 5)])
+
+fig, axes = plt.subplots(1, 2, figsize=(8, 3))
+pos = {0: (0, 0), 1: (1, 0), 2: (-1, 1), 3: (-1, -1), 4: (2, 0)}
+for ax, tree, leaf in zip(axes, (G, H), ((3, 0), (-2, 1))):
+    nx.draw(tree, pos={**pos, 5: leaf}, ax=ax, with_labels=True, font_color="white")
+fig.tight_layout()
+```
+
+Neither tree has triangles, and every edge is a maximal clique.
+So the number of maximal cliques containing a node is just its degree.
+The two extra checks give us no new information here:
+
+```{code-cell}
+nx.could_be_isomorphic(G, H, properties="dtc")
+```
+
+But node 0 is the only node of degree 3 in each tree. An isomorphism
+would have to match these two nodes. The degrees of the neighbors of
+node 0 sum to $2 + 1 + 1 = 4$ on the left and $2 + 2 + 1 = 5$ on the right.
+We can compare these sums without relying on the node labels:
+
+```{code-cell}
+def neighbor_degree_sums(G):
+    return sorted(sum(G.degree[v] for v in G[u]) for u in G)
+
+
+neighbor_degree_sums(G), neighbor_degree_sums(H)
+```
+
+The lists differ, so the trees cannot be isomorphic. As with the earlier
+checks, matching lists would not prove isomorphism.
+
 ### Inspiration
 
 You may be wondering what motivated this particular line of investigation.
